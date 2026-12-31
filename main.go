@@ -502,7 +502,8 @@ func browserCommand(url, profileDir string) (*exec.Cmd, error) {
 func main() {
 	noBrowser := flag.Bool("no-browser", false, "не открывать окно браузера")
 	prepare := flag.String("prepare-model", "", "проверить установленную локальную модель и настроить первый запуск")
-	port := flag.Int("port", 0, "порт локального сервера (0 — выбрать свободный)")
+	const defaultPort = 17892
+	port := flag.Int("port", defaultPort, "порт локального сервера (0 — выбрать свободный)")
 	flag.Parse()
 
 	dir := os.Getenv("JARVIS_HOME")
@@ -540,6 +541,12 @@ func main() {
 
 	addr := fmt.Sprintf("127.0.0.1:%d", *port)
 	listener, err := net.Listen("tcp", addr)
+	if err != nil && *port == defaultPort {
+		// Keep the usual origin stable for localStorage (chat history, agent options).
+		// If another process owns the fixed port, fall back to an ephemeral port.
+		fmt.Fprintln(os.Stderr, "Порт 17892 занят, выбираю свободный:", err)
+		listener, err = net.Listen("tcp", "127.0.0.1:0")
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Не удалось занять порт:", err)
 		os.Exit(1)
