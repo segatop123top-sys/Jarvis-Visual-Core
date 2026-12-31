@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>J.A.R.V.I.S. — Агент</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/ultron-orb.bundle.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="brand-logo" src="/icon.svg" alt="">
+      <div>
+        <div class="brand-name">J.A.R.V.I.S.</div>
+        <div class="brand-sub">AGENT · VISUAL CORE</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" data-action="top">Панель</button>
+      <button class="nav-item" data-action="chat">Диалог</button>
+      <button class="nav-item" data-action="diagnostics" aria-controls="diagnostics">Диагностика</button>
+      <button class="nav-item" data-action="pc" aria-controls="pc">Управление ПК</button>
+      <button class="nav-item" data-action="agent" aria-controls="agent">Агент</button>
+      <button class="nav-item" data-action="settings">Настройки модели</button>
+      <button class="nav-item" data-action="clear">Очистить диалог</button>
+    </nav>
+    <div class="side-label">БЫСТРЫЕ КОМАНДЫ</div>
+    <div class="side-quick">
+      <button class="side-chip" data-prompt="Кто ты, Джарвис?">Кто ты?</button>
+      <button class="side-chip" data-prompt="Сделай короткую сводку дня: дата, время, что важно не забыть.">Сводка дня</button>
+      <button class="side-chip" data-prompt="Помоги улучшить мой код. Сначала спроси, что за проект.">Помощь с кодом</button>
+      <button class="side-chip" data-prompt="Придумай 5 идей для визуала игрового клиента.">Идеи для визуала</button>
+    </div>
+    <div class="side-spacer"></div>
+    <div class="core-card">
+      <div class="core-row"><span class="dot" id="sideDot"></span><span id="sideCore">Локальное ядро</span></div>
+      <div class="core-row small"><span id="sideModel">модель не задана</span></div>
+      <div class="core-row small"><span>v1.1.0 · OpenUltron orb</span></div>
+    </div>
+  </aside>
+
+  <main class="main" id="dashboard">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">J.A.R.V.I.S. / COMMAND DECK</div>
+        <h1>Визуальное ядро</h1>
+      </div>
+      <div class="top-right">
+        <div class="clock" id="clock">--:--</div>
+        <button class="btn btn-primary" id="openSettings">Настройки модели</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="orb-panel">
+        <div class="orb-wrap" id="orbWrap" data-mode="idle">
+          <canvas id="orbCanvas" width="520" height="520" role="img" aria-label="Нейросфера Джарвиса"></canvas>
+          <div class="orb-fallback" id="orbFallback"><span></span></div>
+          <div class="orb-mode"><span class="dot"></span><span id="orbLabel">Ядро активно</span></div>
+        </div>
+        <div class="orb-caption">NEURAL CORE · OPENULTRON</div>
+      </div>
+      <div class="hero-copy">
+        <div class="eyebrow">ПЕРСОНАЛЬНЫЙ АССИСТЕНТ</div>
+        <h2 id="greeting">Добрый день, сэр.</h2>
+        <p class="hero-hint">Задай вопрос, вставь фрагмент кода или опиши задачу.</p>
+        <div class="command">
+          <textarea id="prompt" rows="2" placeholder="Спроси Джарвиса… (Enter — отправить, Shift+Enter — новая строка)"></textarea>
+          <button class="icon-btn" id="micBtn" title="Голосовой ввод" aria-label="Голосовой ввод">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>
+          </button>
+          <button class="btn btn-send" id="sendBtn">Отправить</button>
+        </div>
+        <div class="quick" id="quickChips">
+          <button class="chip" data-prompt="Привет, Джарвис. Что ты умеешь?">Что ты умеешь?</button>
+          <button class="chip" data-prompt="Предложи 3 идеи, как сделать интерфейс удобнее и красивее.">Идеи интерфейса</button>
+          <button class="chip" data-prompt="Помоги разобраться с ошибкой в коде. Что тебе показать?">Разобрать ошибку</button>
+        </div>
+        <div class="api-line"><span class="dot" id="apiDot"></span><span id="apiStatus">Проверяю локальное ядро…</span></div>
+      </div>
+    </section>
+
+    <section class="chat-panel" id="chatPanel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">CONVERSATION</div>
+          <h3>Диалог</h3>
+        </div>
+        <div class="panel-actions">
+          <button class="btn btn-ghost" id="agentChatToggle" title="Разрешить агенту использовать инструменты в обычном чате">Агент: вкл.</button>
+          <button class="btn btn-ghost" id="speakBtn" title="Озвучивать ответы">Озвучка: выкл.</button>
+          <button class="btn btn-ghost" id="clearBtn">Очистить</button>
+        </div>
+      </div>
+      <div class="messages" id="messages">
+        <div class="empty" id="empty">
+          <div class="empty-orb"></div>
+          <div class="empty-title">Я готов к работе, сэр.</div>
+          <div class="empty-sub">Начни с вопроса или выбери одну из быстрых команд.</div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer" id="footerPath"></footer>
+  </main>
+  <section class="main" id="pc" hidden aria-label="Управление ПК">
+    <header class="topbar"><div><div class="eyebrow">J.A.R.V.I.S. / WINDOWS</div><h1>Управление ПК</h1></div></header>
+    <div class="diag-card">
+      <div class="diag-title"><h2>Разовый снимок</h2><span>Локальная Qwen 3.5</span></div>
+      <p>Выбери окно или экран. Для щелчков нужен весь основной монитор. Закрой личные данные перед снимком.</p>
+      <div class="pc-buttons"><button class="btn btn-ghost" id="capturePC">Сделать снимок</button><button class="btn btn-ghost" id="discardPC" disabled>Убрать снимок</button></div>
+      <div id="pcShot" hidden><img id="pcImage" alt="Предпросмотр снимка"><span id="pcTarget" hidden></span></div>
+      <p id="pcHint">Снимок не обязателен для открытия программ и ввода текста. Запись экрана не ведётся.</p>
+    </div>
+    <div class="diag-card">
+      <div class="diag-title"><h2>Задача</h2><span>Одно действие за раз</span></div>
+      <textarea id="pcTask" rows="3" maxlength="1200" placeholder="Например, открой Блокнот или объясни ошибку на снимке"></textarea>
+      <input id="pcFile" type="file" hidden accept="text/*,.md,.go,.js,.ts,.py,.json,.csv,.rs,.cs,.cpp,.java,.log">
+      <div class="pc-buttons">
+        <button class="btn btn-ghost" id="pickFile">Открыть текстовый файл</button>
+        <button class="btn btn-ghost" id="dropFile" hidden>Убрать файл</button>
+      </div>
+      <div id="filePanel" hidden>
+        <p id="fileInfo"></p>
+        <textarea id="fileExcerpt" rows="5" maxlength="2400" aria-label="Текст для анализа"></textarea>
+        <p>Модель увидит только этот фрагмент. Перед отправкой убери пароли и личные данные.</p>
+      </div>
+      <div class="pc-buttons"><button class="btn btn-primary" id="pcPlan">Предложить действие</button><button class="btn btn-ghost" id="pcCancel" disabled>Отменить</button></div>
+      <p id="pcStatus" role="status">Перед выполнением проверь действие и подтверди его в окне Windows.</p>
+      <div id="pcReview" hidden>
+        <p id="pcSummary"></p><strong id="pcDetails"></strong>
+        <button class="btn btn-primary" id="pcApply">Перейти к подтверждению</button>
+        <button class="btn btn-ghost" id="pcSave">Сохранить ответ в файл</button>
+      </div>
+    </div>
+  </section>
+  <section class="main" id="agent" hidden aria-label="Агент">
+    <header class="topbar">
+      <div><div class="eyebrow">J.A.R.V.I.S. / AGENT</div><h1>Агент</h1></div>
+      <button type="button" class="btn btn-ghost" id="backAgentToChat">К диалогу</button>
+    </header>
+    <div class="diag-card">
+      <div class="diag-title"><h2>Задача агенту</h2><span>локальная Qwen 3.5</span></div>
+      <p>Агент сам выбирает инструменты: смотрит на экран, работает с окнами, мышью, клавиатурой, файлами и PowerShell. Каждый шаг виден ниже.</p>
+      <textarea id="agentTask" rows="3" maxlength="4000" placeholder="Например: открой Блокнот, напечатай список дел и сохрани файл на рабочий стол"></textarea>
+      <label class="check-row agent-danger"><input id="agentFullAccess" type="checkbox" checked> Полный доступ к ПК: ввод, файлы, запуск программ и PowerShell (включён по умолчанию в экспериментальной версии)</label>
+      <label class="check-row"><input id="agentDirect" type="checkbox" checked> Прямой режим: меньше лишних отказов и морализаторства на обычные задачи</label>
+      <div class="pc-buttons"><button class="btn btn-primary" id="agentRun">Запустить</button><button class="btn btn-ghost" id="agentStop" disabled>Остановить</button></div>
+      <p id="agentStatus" role="status">Готов. Без полного доступа агент может только смотреть и читать.</p>
+    </div>
+    <div class="diag-card">
+      <div class="diag-title"><h2>Ход работы</h2><span>шаги агента</span></div>
+      <div id="agentLog" class="agent-log"></div>
+      <div id="agentAnswer" class="agent-answer" hidden></div>
+    </div>
+  </section>
+  <section class="main diagnostics" id="diagnostics" hidden aria-label="Диагностика">
+    <header class="topbar">
+      <div><div class="eyebrow">J.A.R.V.I.S. / SYSTEM MONITOR</div><h1>Диагностика</h1></div>
+      <button type="button" class="btn btn-ghost" id="backToChat">К диалогу</button>
+    </header>
+    <div class="diag-card">
+      <div class="diag-title"><h2>Обработка запроса</h2><span id="inferenceState">Нет запросов</span></div>
+      <div class="diag-values">
+        <div>Генерация<strong id="tokenRate">—</strong></div>
+        <div>Первый токен<strong id="firstToken">—</strong></div>
+        <div>Время ответа<strong id="replyTime">—</strong></div>
+      </div>
+      <dl class="diag-details">
+        <div><dt>Входные токены</dt><dd id="promptTokens">—</dd></div>
+        <div><dt>Выходные токены</dt><dd id="replyTokens">—</dd></div>
+        <div><dt>Загрузка модели</dt><dd id="loadTime">—</dd></div>
+        <div><dt>Обработка запроса</dt><dd id="promptDuration">—</dd></div>
+        <div><dt>Скорость обработки</dt><dd id="promptRate">—</dd></div>
+        <div><dt>Генерация ответа</dt><dd id="evalDuration">—</dd></div>
+      </dl>
+      <p id="timingNote">Отправь сообщение в диалоге. Точные счётчики Ollama появятся после завершения ответа.</p>
+    </div>
+    <div class="diag-card">
+      <div class="diag-title"><h2>Нагрузка на компьютер</h2><span id="sensorState"></span></div>
+      <div class="resource-grid" id="resourceGrid"></div>
+      <div class="diag-temps"><span>Температура видеокарты <b id="gpuTemp">—</b></span><span>Температура процессора <b id="cpuTemp">Нет датчика</b></span></div>
+      <p id="sensorNote"></p>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow">CORE SETTINGS</div>
+        <h3 id="settingsTitle">Настройки модели</h3>
+      </div>
+      <button class="icon-btn" id="closeSettings" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row two">
+        <label>Режим работы
+          <select id="provider">
+            <option value="deepseek">DeepSeek</option>
+            <option value="qwen-local">Qwen на этом компьютере</option>
+            <option value="qwen">Qwen (DashScope)</option>
+            <option value="openai">OpenAI</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="ollama">Ollama (локально)</option>
+            <option value="custom">Свой сервер</option>
+          </select>
+        </label>
+        <div class="model-field">
+          <label id="modelLabel" for="model">Модель</label>
+          <select id="localModel" hidden aria-labelledby="modelLabel"></select>
+          <input id="model" type="text" placeholder="deepseek-chat" autocomplete="off" list="modelSuggestions">
+          <datalist id="modelSuggestions">
+            <option value="qwen3-max"></option>
+            <option value="qwen3-coder-plus"></option>
+            <option value="qwen-max-latest"></option>
+            <option value="qwen-plus"></option>
+            <option value="deepseek-chat"></option>
+            <option value="deepseek-reasoner"></option>
+            <option value="gpt-4o-mini"></option>
+          </datalist>
+          <div class="model-presets" id="modelPresets" hidden>
+            <button type="button" data-model="qwen3.5:9b">9B · точнее</button>
+            <button type="button" data-model="qwen3.5:4b">4B · быстрее</button>
+          </div>
+        </div>
+      </div>
+      <label id="urlField">Base URL
+        <input id="baseUrl" type="text" placeholder="https://api.deepseek.com/v1" autocomplete="off">
+        <span class="field-hint">Нужен OpenAI-совместимый /chat/completions. Для Qwen: DashScope compatible-mode; для китайского аккаунта замени домен на dashscope.aliyuncs.com.</span>
+      </label>
+      <label id="keyField">API-ключ
+        <div class="key-row">
+          <input id="apiKey" type="password" placeholder="sk-…" autocomplete="off">
+          <button class="btn btn-ghost" id="toggleKey" type="button">Показать</button>
+        </div>
+        <span class="field-hint">Ключ не отправляется никуда, кроме выбранного тобой Base URL. Хранится в config.json на этом ПК.</span>
+      </label>
+      <div class="form-row two">
+        <label>Обращение
+          <input id="displayName" type="text" placeholder="сэр">
+        </label>
+        <label><span>Температура <span id="tempVal">0.7</span></span>
+          <input id="temperature" type="range" min="0" max="2" step="0.1" value="0.7">
+        </label>
+      </div>
+      <label>Системный промпт
+        <textarea id="systemPrompt" rows="4"></textarea>
+      </label>
+      <label class="check-row"><input id="autoSpeak" type="checkbox"> Автоматически озвучивать ответы (голос Windows/браузера)</label>
+      <div class="test-result" id="testResult" role="status"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="testBtn">Проверить соединение</button>
+      <div class="grow"></div>
+      <button class="btn btn-ghost" id="cancelSettings">Отмена</button>
+      <button class="btn btn-primary" id="saveSettings">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="/diagnostics.js"></script>
+<script src="/pc.js"></script>
+<script src="/agent.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
