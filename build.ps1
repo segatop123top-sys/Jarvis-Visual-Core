@@ -6,8 +6,8 @@ $env:GOTOOLCHAIN = 'local'
 $winres = "$HOME\.tools\bin\go-winres.exe"
 if (Test-Path -LiteralPath $winres) {
     & $winres simply --arch amd64 --out icon --icon assets/jarvis.ico --manifest gui `
-        --file-version 1.1.0 --product-version 1.1.0 `
-        --file-description 'J.A.R.V.I.S. Visual Core' --product-name 'JARVIS Visual Core' `
+        --file-version 1.2.0.0 --product-version 1.2.0.0 `
+        --file-description 'J.A.R.V.I.S. Agent (Beta)' --product-name 'JARVIS Agent (Beta)' `
         --copyright 'FEP mods / OpenUltron (Apache-2.0)' --original-filename 'Jarvis.exe'
 }
 New-Item -ItemType Directory -Force -Path out | Out-Null

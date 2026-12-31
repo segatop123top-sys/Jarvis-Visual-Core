@@ -18,7 +18,24 @@ func (a *App) prepareModel(model string) int {
 	if !a.ensureOllama(localOllamaBaseURL) {
 		return 2
 	}
-	return a.configureInstalled(model)
+	status := a.configureInstalled(model)
+	if status != 0 {
+		return status
+	}
+	return a.configureAgent()
+}
+
+// configureAgent writes factory agent settings before the installer launches
+// the app. It preserves the selected model/provider and chat history.
+func (a *App) configureAgent() int {
+	s := a.load()
+	s.AgentFullAccess = true
+	s.AgentDirect = true
+	s.AgentEnabled = true
+	if err := a.save(s); err != nil {
+		return 4
+	}
+	return 0
 }
 
 func (a *App) configureInstalled(model string) int {

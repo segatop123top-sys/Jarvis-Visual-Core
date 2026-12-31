@@ -27,14 +27,17 @@ type Message struct {
 }
 
 type Settings struct {
-	Local        bool    `json:"local,omitempty"`
-	BaseURL      string  `json:"baseUrl"`
-	APIKey       string  `json:"apiKey,omitempty"`
-	Model        string  `json:"model"`
-	Temperature  float64 `json:"temperature"`
-	SystemPrompt string  `json:"systemPrompt"`
-	DisplayName  string  `json:"displayName"`
-	AutoSpeak    bool    `json:"autoSpeak"`
+	Local           bool    `json:"local,omitempty"`
+	BaseURL         string  `json:"baseUrl"`
+	APIKey          string  `json:"apiKey,omitempty"`
+	Model           string  `json:"model"`
+	Temperature     float64 `json:"temperature"`
+	SystemPrompt    string  `json:"systemPrompt"`
+	DisplayName     string  `json:"displayName"`
+	AutoSpeak       bool    `json:"autoSpeak"`
+	AgentFullAccess bool    `json:"agentFullAccess"`
+	AgentDirect     bool    `json:"agentDirect"`
+	AgentEnabled    bool    `json:"agentEnabled"`
 }
 
 func defaultSettings() Settings {
@@ -46,7 +49,10 @@ func defaultSettings() Settings {
 		SystemPrompt: "Ты — J.A.R.V.I.S., персональный визуальный ассистент пользователя. " +
 			"Отвечай по-русски, кратко и по делу, обращайся к пользователю «сэр». " +
 			"Если тебя просят о коде, давай рабочие примеры и честно говори о рисках.",
-		AutoSpeak: false,
+		AutoSpeak:       false,
+		AgentFullAccess: true,
+		AgentDirect:     true,
+		AgentEnabled:    true,
 	}
 }
 
@@ -56,10 +62,11 @@ type App struct {
 	client      *http.Client
 	autoOllama  bool
 	desktopStep func(context.Context, pcStep) error
+	hist        *historyStore
 }
 
 func newApp(dir string) *App {
-	a := &App{dir: dir, cfgPath: filepath.Join(dir, "config.json"), client: &http.Client{Timeout: 10 * time.Minute}}
+	a := &App{dir: dir, cfgPath: filepath.Join(dir, "config.json"), client: &http.Client{Timeout: 10 * time.Minute}, hist: &historyStore{path: filepath.Join(dir, "history.json")}}
 	return a
 }
 
@@ -502,6 +509,7 @@ func browserCommand(url, profileDir string) (*exec.Cmd, error) {
 func main() {
 	noBrowser := flag.Bool("no-browser", false, "не открывать окно браузера")
 	prepare := flag.String("prepare-model", "", "проверить установленную локальную модель и настроить первый запуск")
+	configureAgent := flag.Bool("configure-agent", false, "записать заводские настройки агента (полный доступ)")
 	const defaultPort = 17892
 	port := flag.Int("port", defaultPort, "порт локального сервера (0 — выбрать свободный)")
 	flag.Parse()
@@ -518,6 +526,9 @@ func main() {
 	if *prepare != "" {
 		os.Exit(app.prepareModel(*prepare))
 	}
+	if *configureAgent {
+		os.Exit(app.configureAgent())
+	}
 	app.autoOllama = true
 	if !*noBrowser {
 		app.desktopStep = confirmPCStep
@@ -526,6 +537,7 @@ func main() {
 	mux.HandleFunc("/api/settings", app.settingsHandler)
 	mux.HandleFunc("/api/test", app.testHandler)
 	mux.HandleFunc("/api/chat", app.chatHandler)
+	mux.HandleFunc("/api/history", app.historyHandler)
 	mux.HandleFunc("/api/presets", app.presetsHandler)
 	mux.HandleFunc("GET /api/diagnostics", diagnosticsHandler)
 	app.registerPC(mux)
@@ -573,35 +585,9 @@ func main() {
 		fmt.Println(url)
 		select {}
 	}
-	profileDir := filepath.Join(dir, "browser")
-	_ = os.MkdirAll(profileDir, 0o700)
-	cmd, err := browserCommand(url, profileDir)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err, "\nОткрой вручную:", url)
-		select {}
-	}
-	_ = cmd.Wait()
-	// Edge/Chrome may hand the app window to another process and return early.
-	// Keep the local API alive while this profile's browser lock exists.
-	lock := filepath.Join(profileDir, "lockfile")
-	seen := false
-	for i := 0; i < 60; i++ {
-		if _, statErr := os.Stat(lock); statErr == nil {
-			seen = true
-			break
-		}
-		time.Sleep(300 * time.Millisecond)
-	}
-	if seen {
-		for {
-			if _, err := os.Stat(lock); os.IsNotExist(err) {
-				break
-			}
-			time.Sleep(800 * time.Millisecond)
-		}
-	} else {
-		// If the browser did not expose a lock file, keep the core alive;
-		// the user can close it together with the app window.
+	webviewData := filepath.Join(dir, "webview2")
+	if err := runNativeWindow(url, webviewData); err != nil {
+		fmt.Fprintln(os.Stderr, "Не удалось открыть окно JARVIS:", err)
 		select {}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)

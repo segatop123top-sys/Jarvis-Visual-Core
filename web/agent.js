@@ -148,6 +148,20 @@
   window.JarvisAgent = {
     cancel() { if (ctrl) ctrl.abort(); },
     getOptions() { return { fullAccess: fullEl.checked, direct: directEl.checked }; },
+    applySettings(s) {
+      let stored = null;
+      try { stored = localStorage.getItem(OPTS_KEY); } catch (_) {}
+      if (stored === null) {
+        if (typeof s?.agentFullAccess === 'boolean') fullEl.checked = s.agentFullAccess;
+        if (typeof s?.agentDirect === 'boolean') directEl.checked = s.agentDirect;
+        saveOptions();
+      }
+      try {
+        if (localStorage.getItem('jarvis.agent.chat.v1') === null && typeof s?.agentEnabled === 'boolean') {
+          localStorage.setItem('jarvis.agent.chat.v1', s.agentEnabled ? 'on' : 'off');
+        }
+      } catch (_) {}
+    },
     show(open, allowed) {
       enabled = Boolean(open && allowed);
       $('agent').hidden = !open;

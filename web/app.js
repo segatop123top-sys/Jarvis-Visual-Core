@@ -46,6 +46,7 @@
   let recording = false;
   let toastTimer = null;
   let modeBeforeSpeak = 'idle';
+  let historySaveTimer = null;
 
   function toast(text) {
     els.toast.textContent = text;
@@ -104,6 +105,11 @@
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(messages.slice(-80)));
     } catch (_) {}
+    clearTimeout(historySaveTimer);
+    historySaveTimer = setTimeout(() => {
+      const payload = messages.slice(-500).map((m) => ({ role: m.role, content: m.content }));
+      fetch('/api/history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: payload }) }).catch(() => {});
+    }, 350);
   }
 
   function loadMessages() {
@@ -112,6 +118,21 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) messages = parsed.filter((m) => m && typeof m.content === 'string');
+      }
+    } catch (_) {}
+  }
+
+  async function loadServerHistory() {
+    try {
+      const res = await fetch('/api/history');
+      if (!res.ok) return;
+      const data = await res.json();
+      const server = Array.isArray(data.messages) ? data.messages.filter((m) => m && typeof m.content === 'string' && (m.role === 'user' || m.role === 'assistant')) : [];
+      if (server.length) {
+        messages = server;
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(messages.slice(-80))); } catch (_) {}
+      } else if (messages.length) {
+        saveMessages();
       }
     } catch (_) {}
   }
@@ -315,13 +336,17 @@
   }
 
   function formSettings() {
+    const agentOptions = window.JarvisAgent?.getOptions?.() || { fullAccess: true, direct: true };
     return {
       ...(localMode() ? {local: true, model: localSelect.value} :
         {baseUrl: els.baseUrl.value.trim(), apiKey: els.apiKey.value.trim(), model: els.model.value.trim()}),
       temperature: Number(els.temperature.value),
       systemPrompt: els.systemPrompt.value.trim(),
       displayName: els.displayName.value.trim(),
-      autoSpeak: els.autoSpeak.checked
+      autoSpeak: els.autoSpeak.checked,
+      agentFullAccess: !!agentOptions.fullAccess,
+      agentDirect: !!agentOptions.direct,
+      agentEnabled: agentChatEnabled()
     };
   }
 
@@ -558,6 +583,7 @@
     if (!confirm('Очистить историю диалога?')) return;
     messages = [];
     saveMessages();
+    fetch('/api/history', { method: 'DELETE' }).catch(() => {});
     renderMessages();
     toast('Диалог очищен');
   }
@@ -669,6 +695,7 @@
 
   async function boot() {
     loadMessages();
+    await loadServerHistory();
     bindEvents();
     updateAgentChatToggle();
     setupRecognition();
@@ -678,6 +705,8 @@
       const res = await fetch('/api/settings');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       settings = await res.json();
+      window.JarvisAgent?.applySettings?.(settings);
+      updateAgentChatToggle();
       updateApiStatus();
       updateSpeakButton();
       updateClock();

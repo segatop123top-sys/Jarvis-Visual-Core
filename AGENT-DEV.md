@@ -13,8 +13,10 @@
 - `agent_screen_windows.go` — нативный GDI-снимок экрана (1280×800, JPEG), без окна выбора экрана.
 - Инструменты: `look_screen`, `list_windows`, `focus_window`, `move_mouse`, `click`, `double_click`, `right_click`, `drag`, `scroll`, `type_text`, `press_key`, `hotkey`, `launch_app`, `shell`, `list_dir`, `read_file`, `search_files`, `write_file`, `delete_path`, `clipboard_get`, `clipboard_set`, `list_processes`.
 - `web/agent.js` + вкладка «Агент»: задача, таймлайн шагов, ответ, остановка, полный доступ, прямой режим.
-- Обычный чат «Диалог» по умолчанию использует агентный режим; кнопка «Агент: вкл./выкл.» переключает его. В историю сохраняются шаги и ответ.
-- История чата, настройки агента (полный доступ, прямой режим) и последняя задача сохраняются в localStorage; настройки модели — в `%APPDATA%\JarvisAgent\config.json`.
+- Обычный чат «Диалог» по умолчанию использует агентный режим; кнопка «Агент: вкл./выкл.» переключает его. Поле ввода и кнопки перенесены вниз панели «Диалог». В историю сохраняются шаги и ответ.
+- Нативное окно Windows (WebView2, `native_window_windows.go`) с цветной шапкой DWM и иконкой JARVIS; Microsoft Edge больше не открывается.
+- История диалога хранится в файле `%APPDATA%\JarvisAgent\history.json` (`history.go`, `/api/history`); настройки агента — в localStorage и config; настройки модели — в `%APPDATA%\JarvisAgent\config.json`.
+- Установщик до запуска приложения записывает заводские настройки `agentFullAccess=true`, `agentDirect=true`, `agentEnabled=true`; приложение открывается только после установки/проверки модели.
 - «Прямой режим» смягчает лишние отказы и морализаторство на обычные задачи; встроенная safety-настройка Qwen не удаляется.
 - Защита файловых операций: Minecraft, Moon Visuals, GTA 5, RMRP, Steam/Rockstar. Для `shell` это не абсолютная гарантия.
 - Защита от вранья модели: если задача требует действия, а инструмент не вызывался — повтор; запись файла проверяется чтением; ответы не-JSON повторяются.

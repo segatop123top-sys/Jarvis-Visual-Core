@@ -67,13 +67,6 @@
         <div class="eyebrow">ПЕРСОНАЛЬНЫЙ АССИСТЕНТ</div>
         <h2 id="greeting">Добрый день, сэр.</h2>
         <p class="hero-hint">Задай вопрос, вставь фрагмент кода или опиши задачу.</p>
-        <div class="command">
-          <textarea id="prompt" rows="2" placeholder="Спроси Джарвиса… (Enter — отправить, Shift+Enter — новая строка)"></textarea>
-          <button class="icon-btn" id="micBtn" title="Голосовой ввод" aria-label="Голосовой ввод">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>
-          </button>
-          <button class="btn btn-send" id="sendBtn">Отправить</button>
-        </div>
         <div class="quick" id="quickChips">
           <button class="chip" data-prompt="Привет, Джарвис. Что ты умеешь?">Что ты умеешь?</button>
           <button class="chip" data-prompt="Предложи 3 идеи, как сделать интерфейс удобнее и красивее.">Идеи интерфейса</button>
@@ -101,6 +94,16 @@
           <div class="empty-title">Я готов к работе, сэр.</div>
           <div class="empty-sub">Начни с вопроса или выбери одну из быстрых команд.</div>
         </div>
+      </div>
+      <div class="chat-composer">
+        <div class="command">
+          <textarea id="prompt" rows="2" placeholder="Спроси Джарвиса…"></textarea>
+          <button class="icon-btn" id="micBtn" title="Голосовой ввод" aria-label="Голосовой ввод">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>
+          </button>
+          <button class="btn btn-send" id="sendBtn">Отправить</button>
+        </div>
+        <div class="command-hint">Enter — отправить · Shift+Enter — новая строка</div>
       </div>
     </section>
 

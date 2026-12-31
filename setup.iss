@@ -87,7 +87,17 @@ var
   Code: Integer;
 begin
   Result := '';
-  if WizardSetupType(False) = 'only' then exit;
+  if WizardSetupType(False) = 'only' then begin
+    try
+      ExtractTemporaryFile('Jarvis.exe');
+      Jarvis := ExpandConstant('{tmp}\Jarvis.exe');
+      if not Exec(Jarvis, '-configure-agent', '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
+        Result := 'Не удалось записать заводские настройки агента. Проверьте доступ к папке профиля.';
+    except
+      Result := GetExceptionMessage;
+    end;
+    exit;
+  end;
   if WizardSetupType(False) = 'quality' then
     Model := 'qwen3.5:9b'
   else
